@@ -12,6 +12,8 @@ services:
   agent:
     build: .
     network_mode: "service:lan"
+    environment:
+      AGENT_SERVER_URL: ws://host.docker.internal:8080/agent?box_id=pi-001
     depends_on: [lan]
     cap_drop: [ALL]
     cap_add: [ NET_RAW, NET_ADMIN ]
