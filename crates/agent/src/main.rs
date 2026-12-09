@@ -2,10 +2,10 @@ mod mission;
 
 use anyhow::{Context, Result};
 use futures_util::{SinkExt, StreamExt};
+use protocol::PROTOCOL_VERSION;
 use protocol::command::ServerMessage;
 use protocol::status::{AgentMessage, ErrorCode};
-use protocol::PROTOCOL_VERSION;
-use tokio::signal::unix::{signal, SignalKind};
+use tokio::signal::unix::{SignalKind, signal};
 use tokio_tungstenite::tungstenite::Message;
 use tracing::{info, warn};
 
@@ -28,7 +28,8 @@ async fn main() -> Result<()> {
         agent_version: env!("CARGO_PKG_VERSION").to_string(),
         protocol_version: PROTOCOL_VERSION,
     };
-    ws.send(Message::text(serde_json::to_string(&hello)?)).await?;
+    ws.send(Message::text(serde_json::to_string(&hello)?))
+        .await?;
     info!("hello envoyé");
 
     let mut mission = Mission::default();

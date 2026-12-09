@@ -3,13 +3,14 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum AgentMessage {
-
     Hello {
         agent_version: String,
         protocol_version: u32,
     },
     Heartbeat(AgentStatus),
-    Ack { id: u64 },
+    Ack {
+        id: u64,
+    },
     Error {
         id: Option<u64>,
         code: ErrorCode,
@@ -28,8 +29,6 @@ pub enum ErrorCode {
     DiskFull,
     Internal,
 }
-
-
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

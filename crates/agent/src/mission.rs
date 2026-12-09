@@ -3,16 +3,16 @@ use std::time::Instant;
 use protocol::command::{MissionConfig, ServerCommand};
 use protocol::status::{AgentMessage, AgentStatus, ErrorCode, MissionState};
 
-pub struct Mission{
-    state:MissionState,
-    config:Option<MissionConfig>,
-    started_at:Option<Instant>,
-    final_duration_secs:Option<u64>,
+pub struct Mission {
+    state: MissionState,
+    config: Option<MissionConfig>,
+    started_at: Option<Instant>,
+    final_duration_secs: Option<u64>,
 }
 
 impl Default for Mission {
-    fn default() -> Self{
-        Self{
+    fn default() -> Self {
+        Self {
             state: MissionState::Idle,
             config: None,
             started_at: None,
@@ -52,7 +52,11 @@ impl Mission {
 
     fn configure(&mut self, id: u64, config: MissionConfig) -> AgentMessage {
         if self.state == MissionState::Running {
-            return error(id, ErrorCode::InvalidState, "mission en cours, configuration refusée");
+            return error(
+                id,
+                ErrorCode::InvalidState,
+                "mission en cours, configuration refusée",
+            );
         }
         if let Err(e) = config.validate() {
             return error(id, ErrorCode::InvalidConfig, &e.to_string());
@@ -72,7 +76,11 @@ impl Mission {
                 AgentMessage::Ack { id }
             }
             MissionState::Running => error(id, ErrorCode::InvalidState, "mission déjà en cours"),
-            _ => error(id, ErrorCode::InvalidState, "aucune configuration en attente"),
+            _ => error(
+                id,
+                ErrorCode::InvalidState,
+                "aucune configuration en attente",
+            ),
         }
     }
 
@@ -120,22 +128,34 @@ mod tests {
     #[test]
     fn deroulement_normal() {
         let mut m = Mission::default();
-        assert_eq!(m.handle(1, ServerCommand::Config(config())), AgentMessage::Ack { id: 1 });
+        assert_eq!(
+            m.handle(1, ServerCommand::Config(config())),
+            AgentMessage::Ack { id: 1 }
+        );
         assert_eq!(m.status().state, MissionState::Configured);
         assert_eq!(m.status().mission_id.as_deref(), Some("m-01"));
 
-        assert_eq!(m.handle(2, ServerCommand::Start {}), AgentMessage::Ack { id: 2 });
+        assert_eq!(
+            m.handle(2, ServerCommand::Start {}),
+            AgentMessage::Ack { id: 2 }
+        );
         assert_eq!(m.status().state, MissionState::Running);
         assert!(m.status().mission_duration_secs.is_some());
 
-        assert_eq!(m.handle(3, ServerCommand::Finish {}), AgentMessage::Ack { id: 3 });
+        assert_eq!(
+            m.handle(3, ServerCommand::Finish {}),
+            AgentMessage::Ack { id: 3 }
+        );
         assert_eq!(m.status().state, MissionState::Finished);
     }
 
     #[test]
     fn start_sans_config_refuse() {
         let mut m = Mission::default();
-        assert_error(m.handle(1, ServerCommand::Start {}), ErrorCode::InvalidState);
+        assert_error(
+            m.handle(1, ServerCommand::Start {}),
+            ErrorCode::InvalidState,
+        );
         assert_eq!(m.status().state, MissionState::Idle);
     }
 
@@ -144,7 +164,10 @@ mod tests {
         let mut m = Mission::default();
         m.handle(1, ServerCommand::Config(config()));
         m.handle(2, ServerCommand::Start {});
-        assert_error(m.handle(3, ServerCommand::Start {}), ErrorCode::InvalidState);
+        assert_error(
+            m.handle(3, ServerCommand::Start {}),
+            ErrorCode::InvalidState,
+        );
     }
 
     #[test]
@@ -152,15 +175,24 @@ mod tests {
         let mut m = Mission::default();
         m.handle(1, ServerCommand::Config(config()));
         m.handle(2, ServerCommand::Start {});
-        assert_error(m.handle(3, ServerCommand::Config(config())), ErrorCode::InvalidState);
+        assert_error(
+            m.handle(3, ServerCommand::Config(config())),
+            ErrorCode::InvalidState,
+        );
         assert_eq!(m.status().state, MissionState::Running);
     }
 
     #[test]
     fn config_invalide_refusee_sans_changer_l_etat() {
         let mut m = Mission::default();
-        let bad = MissionConfig { pcap_snaplen: 1500, ..config() };
-        assert_error(m.handle(1, ServerCommand::Config(bad)), ErrorCode::InvalidConfig);
+        let bad = MissionConfig {
+            pcap_snaplen: 1500,
+            ..config()
+        };
+        assert_error(
+            m.handle(1, ServerCommand::Config(bad)),
+            ErrorCode::InvalidConfig,
+        );
         assert_eq!(m.status().state, MissionState::Idle);
         assert_eq!(m.status().mission_id, None);
     }
@@ -168,7 +200,10 @@ mod tests {
     #[test]
     fn finish_sans_mission_refuse() {
         let mut m = Mission::default();
-        assert_error(m.handle(1, ServerCommand::Finish {}), ErrorCode::InvalidState);
+        assert_error(
+            m.handle(1, ServerCommand::Finish {}),
+            ErrorCode::InvalidState,
+        );
     }
 
     #[test]
@@ -178,8 +213,14 @@ mod tests {
         m.handle(2, ServerCommand::Start {});
         m.handle(3, ServerCommand::Finish {});
         // Pas de redémarrage direct : il faut une nouvelle configuration.
-        assert_error(m.handle(4, ServerCommand::Start {}), ErrorCode::InvalidState);
-        assert_eq!(m.handle(5, ServerCommand::Config(config())), AgentMessage::Ack { id: 5 });
+        assert_error(
+            m.handle(4, ServerCommand::Start {}),
+            ErrorCode::InvalidState,
+        );
+        assert_eq!(
+            m.handle(5, ServerCommand::Config(config())),
+            AgentMessage::Ack { id: 5 }
+        );
         assert_eq!(m.status().state, MissionState::Configured);
     }
 
@@ -189,7 +230,10 @@ mod tests {
         let reply = m.handle(1, ServerCommand::Status {});
         assert!(matches!(
             reply,
-            AgentMessage::Heartbeat(AgentStatus { state: MissionState::Idle, .. })
+            AgentMessage::Heartbeat(AgentStatus {
+                state: MissionState::Idle,
+                ..
+            })
         ));
     }
 }
